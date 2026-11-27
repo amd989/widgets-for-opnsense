@@ -7,7 +7,7 @@
 :root {
   color-scheme: dark light;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, Menlo, monospace;
 
   --surface-card: rgba(255, 255, 255, 0.035);
   --surface-card-hover: rgba(255, 255, 255, 0.06);
@@ -95,6 +95,8 @@
 
 /* KDE Plasma (pages from the Linux daemon, ?host=kde): no board title bar over the page. */
 html.host-kde { --title-bar: 12px; }
+/* macOS menu bar app (?host=mac): popover or desktop window, no title bar either. */
+html.host-mac { --title-bar: 12px; }
 
 /* Preview outside the board only (the widget page itself is transparent). */
 html.preview { background: #272727; }

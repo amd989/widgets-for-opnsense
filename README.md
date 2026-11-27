@@ -6,7 +6,7 @@
 
 **Your firewall, one keystroke away.**
 
-DHCP leases, live traffic and firewall rules from your OPNsense router,<br>in the Windows 11 Widget Board, on the KDE Plasma 6 desktop and in the GNOME top bar.
+DHCP leases, live traffic and firewall rules from your OPNsense router,<br>in the Windows 11 Widget Board, on the KDE Plasma 6 desktop, in the GNOME top bar and in the macOS menu bar.
 
 <a href="https://apps.microsoft.com/detail/9PD1Z0HV5L04?mode=direct">
   <picture>
@@ -30,9 +30,9 @@ DHCP leases, live traffic and firewall rules from your OPNsense router,<br>in th
 
 <br>
 
-Keep an eye on an OPNsense router without opening its web UI: see who just joined your network, how busy the WAN is, and which firewall rules are doing the work. Press **Win+W** on Windows 11, glance at the Plasma desktop, or click the GNOME top bar button.
+Keep an eye on an OPNsense router without opening its web UI: see who just joined your network, how busy the WAN is, and which firewall rules are doing the work. Press **Win+W** on Windows 11, glance at the Plasma desktop, or click the GNOME top bar or macOS menu bar button.
 
-The Windows app is a native widget provider (C#, .NET 8, Windows App SDK) packaged as an MSIX. It talks to the OPNsense REST API and shows each widget as an HTML page served from the app itself. Hosts that can't show web content get Adaptive Cards instead, with charts drawn by SkiaSharp. On Linux a small user service does the same job for KDE Plasma 6 and GNOME Shell.
+The Windows app is a native widget provider (C#, .NET 8, Windows App SDK) packaged as an MSIX. It talks to the OPNsense REST API and shows each widget as an HTML page served from the app itself. Hosts that can't show web content get Adaptive Cards instead, with charts drawn by SkiaSharp. On Linux a small user service does the same job for KDE Plasma 6 and GNOME Shell, and on macOS a menu bar app shows the same pages from that service.
 
 Free, MIT licensed, read only, no account and no telemetry. The widgets only talk to your own firewall.
 
@@ -45,6 +45,7 @@ Free, MIT licensed, read only, no account and no telemetry. The widgets only tal
 | Windows 11 (x64, ARM64) | [Microsoft Store](https://apps.microsoft.com/detail/9PD1Z0HV5L04), or [build from source](https://github.com/amd989/widgets-for-opnsense/wiki/Building-from-Source) |
 | Debian, Ubuntu, Fedora, EL9 (x86_64, arm64) | Packages for KDE Plasma 6 and GNOME 46+, see below |
 | Other Linux | [Install from source](https://github.com/amd989/widgets-for-opnsense/wiki/Linux#kde-plasma-linux) with `linux/install.sh` |
+| macOS 13+ (Apple silicon, Intel) | Build from source with `macos/build.sh --install` (needs the .NET 8 SDK and Xcode command line tools) |
 
 On Linux, add the repository from [packages.alejandro.md](https://packages.alejandro.md) and install the package:
 
@@ -80,7 +81,7 @@ Details per size are in the [Widgets](https://github.com/amd989/widgets-for-opns
 2. Press **Win+W**, click **+** and add **DHCP Leases**, **Traffic** or **Firewall**.
 3. Open the widget's **...** menu > **Customize**, enter the router URL, click **Import Key** to read the key file from Downloads, then **Test** and **Save**.
 
-All widgets share one connection, so configuring one configures them all. On KDE Plasma a new widget shows **Set up** instead, and on GNOME you open **Settings…** from the top bar button.
+All widgets share one connection, so configuring one configures them all. On KDE Plasma a new widget shows **Set up** instead, on GNOME you open **Settings…** from the top bar button, and on macOS you pick **OPNsense Connection…** from the menu bar icon's right-click menu.
 
 ## Documentation
 

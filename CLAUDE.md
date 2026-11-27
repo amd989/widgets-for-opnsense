@@ -1,10 +1,11 @@
 # Widgets for OPNsense
 
-Windows 11 native widget provider for monitoring an OPNsense router from the Widget Board (Win+W), plus the same widgets on KDE Plasma 6 and a GNOME Shell top bar indicator through a Linux daemon.
+Windows 11 native widget provider for monitoring an OPNsense router from the Widget Board (Win+W), plus the same widgets on KDE Plasma 6 and a GNOME Shell top bar indicator through a Linux daemon, and a macOS menu bar app that runs the same daemon.
 
 ## Tech Stack
 
-- **C# / .NET 8**: `net8.0` for Core and the Linux daemon, `net8.0-windows10.0.19041.0` for the Windows provider
+- **C# / .NET 8**: `net8.0` for Core and the Linux/macOS daemon, `net8.0-windows10.0.19041.0` for the Windows provider
+- **Swift / AppKit** for the macOS menu bar app (WKWebView, no Xcode project; `swiftc` in `macos/build.sh`)
 - **Windows App SDK 1.8** (widget provider APIs, web content widgets, COM registration)
 - **HTML/JS widget pages** (web content via `metadata.webUrl`), served from the exe
 - **Adaptive Cards 1.5** (fallback for hosts without web content; SkiaSharp renders card images)
@@ -22,7 +23,8 @@ Widget logic lives in `OPNsenseWidgets.Core` (`WidgetController`): view selectio
 5. Register in DI in both `Program.cs` files (Windows and Linux)
 6. Add it to the `widgets` list in `linux/plasmoids.sh` (shared by `install.sh` and the packages)
 7. GNOME: add it to `DEFINITIONS` in `linux/gnome/daemon.js` and a menu section in `linux/gnome/indicator.js`
-8. Re-render picker screenshots with `design/capture-gallery.ps1`
+8. macOS: add a case to `WidgetKind` in `macos/Sources/WidgetKind.swift`
+9. Re-render picker screenshots with `design/capture-gallery.ps1`
 
 ## Project Structure
 
@@ -64,10 +66,11 @@ src/
     Platform/                   # WindowsCredentialStore (OPNsenseWidgets/ApiCredentials), WindowsPaths
   OPNsenseWidgets.Package/      # MSIX packaging (WAP project)
     Package.appxmanifest        # COM server + widget extension declarations
-  OPNsenseWidgets.Linux/        # opnsense-widgetsd (Kestrel, 127.0.0.1:47820)
+  OPNsenseWidgets.Linux/        # opnsense-widgetsd (Kestrel, 127.0.0.1:47820), Linux and macOS
     Program.cs                  # Endpoints: /widget redirect, /ws, page files; Host/Origin check
     PageHost.cs                 # IWidgetHost over WebSockets; view change = {type:"navigate"}
-    Platform/                   # SecretServiceCredentialStore (secret-tool, mode-600 file fallback), LinuxPaths
+    Platform/                   # KeyringCredentialStore base (cache, mode-600 file fallback): SecretService (secret-tool),
+                                #   Keychain (/usr/bin/security, macOS); LinuxPaths, MacPaths. Program.cs picks by OS
 linux/
   plasmoid/                     # Plasma 6 applet template (WebEngineView); install.sh stamps @...@ per widget
   gnome/                        # GNOME Shell 46+ extension opnsense-widgets@alejandro.md
@@ -78,6 +81,11 @@ linux/
   packaging/                    # deb + rpm from one staged tree (stage.sh, build-deb.sh, build-rpm.sh, rpm/*.spec)
   plasmoids.sh                  # Stamps the three plasmoids from plasmoid/ (the widget list)
   install.sh, uninstall.sh      # Per-user install from source (~/.local)
+macos/                          # Menu bar app "Widgets for OPNsense.app" (md.alejandro.opnsense-widgets)
+  Sources/                      # AppDelegate (status item, menus), PopoverController (tabs), DesktopWidgetWindow,
+                                #   WidgetWebView (WKWebView per page), DaemonController (child daemon), WidgetKind
+  Info.plist, AppIcon.icns, build.sh
+Directory.Build.props           # Excludes ._* (macOS metadata files on exFAT) from every build
 .github/workflows/release.yml   # v* tag: build packages, GitHub Release, dispatch to amd989/packages
 ```
 
@@ -90,6 +98,8 @@ dotnet build src/OPNsenseWidgets/OPNsenseWidgets.csproj
 Deploy via Visual Studio: right-click `OPNsenseWidgets.Package` > Deploy. Requires Developer Mode enabled on Windows.
 
 Linux (KDE Plasma 6, GNOME 46+): `dotnet publish src/OPNsenseWidgets.Linux -c Release -r linux-x64 -o linux/dist`, copy `linux/` to the machine, run `linux/install.sh linux/dist/opnsense-widgetsd` (installs the Plasma widgets and/or the GNOME extension, whichever desktop is present). Log: `journalctl --user -u opnsense-widgetsd`. QML changes to widgets already on screen need `systemctl --user restart plasma-plasmashell`.
+
+macOS 13+: `macos/build.sh [--install]` publishes the daemon for this Mac's arch (`ARCH=x86_64` for Intel), compiles the Swift app, bundles both and signs ad hoc; `--install` copies it to /Applications and restarts it. Daemon log: `~/Library/Logs/Widgets for OPNsense/opnsense-widgetsd.log`.
 
 ## Linux Packages
 
@@ -115,6 +125,16 @@ Linux (KDE Plasma 6, GNOME 46+): `dotnet publish src/OPNsenseWidgets.Linux -c Re
 - **Preferences reuse the settings actions**: `prefs.js` connects as `gnome-prefs` on `Shared/Web/settings.html` without following `navigate`, sends `openSettings`, then `testConnection` (saves and tests), `importKeyFile`, and `cancelConfig` on close. A good save bumps the `config-saved` key so the indicator refreshes at once.
 - **GNOME 46+ only** (ESM, `MessageTray.Notification({source,...})`); St.BoxLayout uses `orientation` from 48, `vertical` before.
 - Updating an enabled extension on Wayland needs a log out and in. Log: `journalctl --user -b /usr/bin/gnome-shell`.
+
+## macOS
+
+- **Same pages, same daemon**: `opnsense-widgetsd` is bundled in `Contents/MacOS` and started by the app as a child with `OPNSENSE_WIDGETS_PARENT_PID`; the daemon stops itself when that pid is gone, so a crashed app leaves no daemon on the port. If something already answers `/health`, the app uses it and checks again every 10 s. No launchd agent; Open at Login is `SMAppService.mainApp`.
+- **Menu bar popover**: a tab per widget, 320x470 pages, `id=mac-menu-<kind>`. Only the visible tab is loaded, and only while the popover is open; closing it loads about:blank, which closes the socket and stops polling. Left click opens it, right click (or control-click) shows the menu.
+- **Desktop widgets** (Show on Desktop): borderless windows one level above the desktop icons on all Spaces, `id=mac-desktop-<kind>`, small/medium/large sizes from the board, dragged by the 12 px strip at the top (frame autosaved). They stay connected while shown.
+- **Page query**: `host=mac` (12 px top padding, size from the viewport, like `host=kde`); no `theme`, WKWebView reports the system appearance itself. Transparent web view (`drawsBackground` off) over the popover or a `.popover` visual effect view.
+- **Credentials**: a generic password (service `opnsense-widgets`, account `api`) in the login keychain through `/usr/bin/security`, so the item's access list names Apple's binary and a rebuilt daemon reads it without a prompt. The value goes in on stdin (`security -i`) as base64 JSON, never on the command line.
+- **Signing**: ad hoc. On exFAT volumes codesign leaves `._` files that break the signature, so `build.sh` assembles and signs in a temp folder and copies the result to `macos/dist`.
+- **Daemon shutdown**: open page sockets end on `ApplicationStopping`; otherwise each one holds the daemon for Kestrel's 30 s shutdown timeout (also on Linux).
 
 ## Key Design Decisions
 
