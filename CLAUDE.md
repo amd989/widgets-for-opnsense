@@ -4,7 +4,7 @@ Windows 11 native widget provider for monitoring an OPNsense router from the Wid
 
 ## Tech Stack
 
-- **C# / .NET 8**: `net8.0` for Core and the Linux daemon, `net8.0-windows10.0.19041.0` for the Windows provider
+- **C# / .NET 10**: `net10.0` for Core and the Linux daemon, `net10.0-windows10.0.19041.0` for the Windows provider
 - **Windows App SDK 1.8** (widget provider APIs, web content widgets, COM registration)
 - **HTML/JS widget pages** (web content via `metadata.webUrl`), served from the exe
 - **Adaptive Cards 1.5** (fallback for hosts without web content; SkiaSharp renders card images)
@@ -28,7 +28,7 @@ Widget logic lives in `OPNsenseWidgets.Core` (`WidgetController`): view selectio
 
 ```
 src/
-  OPNsenseWidgets.Core/         # Shared, OS-neutral (net8.0, RootNamespace OPNsenseWidgets so resource names stay put)
+  OPNsenseWidgets.Core/         # Shared, OS-neutral (net10.0, RootNamespace OPNsenseWidgets so resource names stay put)
     Hosting/
       WidgetController.cs       # Widget state + behavior: GetView, OnPageMessage, HandleAction, RefreshAsync, PushWebData
       IWidgetHost.cs            # IWidgetHost (Update, SendToPage), IPlatformPaths, WidgetState/WidgetView
@@ -98,7 +98,7 @@ Linux (KDE Plasma 6, GNOME 46+): `dotnet publish src/OPNsenseWidgets.Linux -c Re
 - **System paths**: `/usr/lib/opnsense-widgets/`, `/usr/lib/systemd/user/`, `/usr/share/plasma/plasmoids/`, `/usr/share/gnome-shell/extensions/`, schema in `/usr/share/glib-2.0/schemas/` (compiled by the distro trigger). Files under `~/.local`/`~/.config` from `install.sh` override them.
 - **Service**: `systemctl --global enable` on first install; upgrades daemon-reload and try-restart in each running user manager through `user-managers` (`systemctl --user -M <user>@`). It never runs as root.
 - **Never strip the daemon**: it is a .NET single-file bundle (`__os_install_post` is off in the spec).
-- Local test: publish in `mcr.microsoft.com/dotnet/sdk:8.0`, run `stage.sh` + `build-deb.sh` in `debian:bookworm` and `build-rpm.sh` in `rockylinux:9`, then install in a distro container.
+- Local test: publish in `mcr.microsoft.com/dotnet/sdk:10.0`, run `stage.sh` + `build-deb.sh` in `debian:bookworm` and `build-rpm.sh` in `rockylinux:9`, then install in a distro container.
 
 ## KDE Plasma (Linux)
 

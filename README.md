@@ -15,7 +15,7 @@ DHCP leases, live traffic and firewall rules from your OPNsense router,<br>in th
   </picture>
 </a>
 
-[![Linux packages](https://img.shields.io/badge/Linux-deb%20%7C%20rpm-E8590C?style=flat-square&logo=linux&logoColor=white)](https://packages.alejandro.md) [![License: MIT](https://img.shields.io/badge/license-MIT-5C6670?style=flat-square)](LICENSE) [![Windows 11](https://img.shields.io/badge/Windows%2011-x64%20%7C%20ARM64-0078D4?style=flat-square&logo=windows11&logoColor=white)](https://apps.microsoft.com/detail/9PD1Z0HV5L04) [![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma-6-1D99F3?style=flat-square&logo=kde&logoColor=white)](https://github.com/amd989/widgets-for-opnsense/wiki/Linux#kde-plasma-linux) [![GNOME 46+](https://img.shields.io/badge/GNOME-46%2B-4A86CF?style=flat-square&logo=gnome&logoColor=white)](https://github.com/amd989/widgets-for-opnsense/wiki/Linux#gnome-linux) [![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Linux packages](https://img.shields.io/badge/Linux-deb%20%7C%20rpm-E8590C?style=flat-square&logo=linux&logoColor=white)](https://packages.alejandro.md) [![License: MIT](https://img.shields.io/badge/license-MIT-5C6670?style=flat-square)](LICENSE) [![Windows 11](https://img.shields.io/badge/Windows%2011-x64%20%7C%20ARM64-0078D4?style=flat-square&logo=windows11&logoColor=white)](https://apps.microsoft.com/detail/9PD1Z0HV5L04) [![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma-6-1D99F3?style=flat-square&logo=kde&logoColor=white)](https://github.com/amd989/widgets-for-opnsense/wiki/Linux#kde-plasma-linux) [![GNOME 46+](https://img.shields.io/badge/GNOME-46%2B-4A86CF?style=flat-square&logo=gnome&logoColor=white)](https://github.com/amd989/widgets-for-opnsense/wiki/Linux#gnome-linux) [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 
 [**Live demo**](https://amd989.github.io/widgets-for-opnsense/) · [Widgets](#widgets) · [Install](#install) · [Quick start](#quick-start) · [Wiki](https://github.com/amd989/widgets-for-opnsense/wiki) · [Troubleshooting](https://github.com/amd989/widgets-for-opnsense/wiki/Troubleshooting)
 
@@ -32,7 +32,7 @@ DHCP leases, live traffic and firewall rules from your OPNsense router,<br>in th
 
 Keep an eye on an OPNsense router without opening its web UI: see who just joined your network, how busy the WAN is, and which firewall rules are doing the work. Press **Win+W** on Windows 11, glance at the Plasma desktop, or click the GNOME top bar button.
 
-The Windows app is a native widget provider (C#, .NET 8, Windows App SDK) packaged as an MSIX. It talks to the OPNsense REST API and shows each widget as an HTML page served from the app itself. Hosts that can't show web content get Adaptive Cards instead, with charts drawn by SkiaSharp. On Linux a small user service does the same job for KDE Plasma 6 and GNOME Shell.
+The Windows app is a native widget provider (C#, .NET 10, Windows App SDK) packaged as an MSIX. It talks to the OPNsense REST API and shows each widget as an HTML page served from the app itself. Hosts that can't show web content get Adaptive Cards instead, with charts drawn by SkiaSharp. On Linux a small user service does the same job for KDE Plasma 6 and GNOME Shell.
 
 Free, MIT licensed, read only, no account and no telemetry. The widgets only talk to your own firewall.
 
