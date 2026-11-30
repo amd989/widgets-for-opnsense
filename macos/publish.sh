@@ -132,6 +132,8 @@ if $test_build; then
 fi
 
 pkg=$dist/WidgetsForOPNsense-$version.pkg
-productbuild --component "$app" /Applications --sign "$installer" "$pkg"
-pkgutil --check-signature "$pkg" > /dev/null
+# On the system disk first: productbuild crashes writing to an exFAT volume (BOMStream overflow).
+productbuild --component "$app" /Applications --sign "$installer" "$stage/app.pkg"
+pkgutil --check-signature "$stage/app.pkg" > /dev/null
+cp -X "$stage/app.pkg" "$pkg"
 echo "Done: $pkg (build $build)"
