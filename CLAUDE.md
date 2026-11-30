@@ -84,9 +84,12 @@ linux/
 macos/                          # Menu bar app "Widgets for OPNsense.app" (md.alejandro.opnsense-widgets)
   Sources/                      # AppDelegate (status item, menus), PopoverController (tabs), DesktopWidgetWindow,
                                 #   WidgetWebView (WKWebView per page), DaemonController (child daemon), WidgetKind
-  Info.plist, AppIcon.icns, build.sh
+  Info.plist, AppIcon.icns, PrivacyInfo.xcprivacy
+  App.entitlements, Daemon.entitlements  # App Sandbox, App Store build only
+  common.sh, build.sh, publish.sh        # Shared steps; local ad hoc build; Mac App Store .pkg
+  STORE.md                      # App Store setup and release checklist (listing: design/app-store-listing.md)
 Directory.Build.props           # Excludes ._* (macOS metadata files on exFAT) from every build
-.github/workflows/release.yml   # v* tag: build packages, GitHub Release, dispatch to amd989/packages
+.github/workflows/release.yml   # v* tag: build packages, GitHub Release, dispatch to amd989/packages; Mac App Store .pkg and upload
 ```
 
 ## Build & Deploy
@@ -133,7 +136,11 @@ macOS 13+: `macos/build.sh [--install]` publishes the daemon for this Mac's arch
 - **Desktop widgets** (Show on Desktop): borderless windows one level above the desktop icons on all Spaces, `id=mac-desktop-<kind>`, small/medium/large sizes from the board, dragged by the 12 px strip at the top (frame autosaved). They stay connected while shown.
 - **Page query**: `host=mac` (12 px top padding, size from the viewport, like `host=kde`); no `theme`, WKWebView reports the system appearance itself. Transparent web view (`drawsBackground` off) over the popover or a `.popover` visual effect view.
 - **Credentials**: a generic password (service `opnsense-widgets`, account `api`) in the login keychain through `/usr/bin/security`, so the item's access list names Apple's binary and a rebuilt daemon reads it without a prompt. The value goes in on stdin (`security -i`) as base64 JSON, never on the command line.
-- **Signing**: ad hoc. On exFAT volumes codesign leaves `._` files that break the signature, so `build.sh` assembles and signs in a temp folder and copies the result to `macos/dist`.
+- **Demo data** (right-click menu, `demo` default): loads the page path without `def`/`id`, so `widget.js` runs its demo. For App Review and for trying the app without a firewall.
+- **Main menu is invisible but needed**: without its Edit menu ⌘V and friends don't reach the settings fields.
+- **Mac App Store** (`macos/publish.sh`, `macos/STORE.md`): universal and sandboxed, one daemon per architecture (`opnsense-widgetsd-{arm64,x86_64}`; a .NET single-file program can't be lipo'd). The daemon has exactly the `app-sandbox` and `inherit` entitlements. Sandboxed, the app passes its bundle id as `OPNSENSE_WIDGETS_KEYCHAIN_SERVICE`, and `~` is the container. `publish.sh --sandbox-test` builds the same thing ad hoc under another bundle id; run it with `-port 47821`.
+- **No libSkiaSharp in the Mac daemon** (`IncludeNativeLibrariesForSelfExtract=false`): it would be unpacked to disk and loaded from there. Only the Windows fallback cards use it.
+- **Signing**: ad hoc for `build.sh`. On exFAT volumes codesign leaves `._` files that break the signature, so `build.sh` assembles and signs in a temp folder and copies the result to `macos/dist`.
 - **Daemon shutdown**: open page sockets end on `ApplicationStopping`; otherwise each one holds the daemon for Kestrel's 30 s shutdown timeout (also on Linux).
 
 ## Key Design Decisions

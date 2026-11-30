@@ -7,6 +7,7 @@ final class DesktopWidgetWindow: NSWindow {
     let kind: WidgetKind
     private let page: WidgetWebView
     private var onClose: () -> Void = {}
+    private var onOpenSettings: () -> Void = {}
 
     private var sizeKey: String { "desktop.\(kind.rawValue).size" }
 
@@ -15,11 +16,12 @@ final class DesktopWidgetWindow: NSWindow {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: sizeKey) }
     }
 
-    init(kind: WidgetKind, port: Int, onClose: @escaping () -> Void) {
+    init(kind: WidgetKind, port: Int, onOpenSettings: @escaping () -> Void, onClose: @escaping () -> Void) {
         self.kind = kind
         page = WidgetWebView(kind: kind, instanceId: "mac-desktop-\(kind.rawValue)", port: port)
         super.init(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
         self.onClose = onClose
+        self.onOpenSettings = onOpenSettings
 
         isReleasedWhenClosed = false
         isOpaque = false
@@ -85,9 +87,9 @@ final class DesktopWidgetWindow: NSWindow {
         orderOut(nil)
     }
 
-    func openSettings() {
-        showWidget()
-        page.openSettings()
+    /// Loads the page again if it is on screen (demo data turned on or off).
+    func reloadIfShown() {
+        if page.isActive { page.reload() }
     }
 
     private func resize(to size: WidgetSize) {
@@ -116,7 +118,7 @@ final class DesktopWidgetWindow: NSWindow {
         }
         items.append(.separator())
         items.append(ClosureMenuItem(title: "Refresh") { [weak self] in self?.page.reload() })
-        items.append(ClosureMenuItem(title: "OPNsense Connection…") { [weak self] in self?.openSettings() })
+        items.append(ClosureMenuItem(title: "OPNsense Connection…") { [weak self] in self?.onOpenSettings() })
         items.append(.separator())
         items.append(ClosureMenuItem(title: "Remove from Desktop") { [weak self] in self?.onClose() })
         return items

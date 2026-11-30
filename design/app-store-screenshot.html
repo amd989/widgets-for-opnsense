@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Store Screenshot</title>
+<!--
+  Mac App Store listing screenshot: the three widgets as desktop widgets (large), in demo mode.
+  Rendered at 1440x900 CSS px with device scale 2 for a 2880x1800 PNG
+  (see design/capture-app-store-screenshots.sh).
+-->
+<style>
+  :root { --from: #1d2b3a; --to: #3a2a24; --tile: rgba(34, 36, 40, 0.92); --edge: rgba(255, 255, 255, 0.10); }
+  @media (prefers-color-scheme: light) {
+    :root { --from: #cfe0ee; --to: #f3dccd; --tile: rgba(250, 250, 250, 0.92); --edge: rgba(0, 0, 0, 0.08); }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body { background: linear-gradient(135deg, var(--from), var(--to)); }
+  /* 302x464 each, enlarged to fill the canvas. */
+  .row { position: absolute; left: 720px; top: 450px; display: flex; gap: 20px;
+         transform: translate(-50%, -50%) scale(1.36); }
+  .tile { width: 302px; height: 464px; border-radius: 16px; overflow: hidden; background: var(--tile);
+          border: 0.5px solid var(--edge); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28); }
+  iframe { width: 100%; height: 100%; border: 0; background: transparent; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <script>
+      for (const id of ["DhcpLeases", "Traffic", "Firewall"]) {
+        document.write(`<div class="tile"><iframe title="${id}" ` +
+          `src="../src/OPNsenseWidgets.Core/Widgets/${id}/Web/index.html?host=mac"></iframe></div>`);
+      }
+    </script>
+  </div>
+</body>
+</html>

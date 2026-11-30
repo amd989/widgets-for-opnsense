@@ -54,8 +54,23 @@ final class DaemonController {
         }.resume()
     }
 
+    /// The universal (App Store) build carries a daemon per architecture: a .NET single-file
+    /// program can't be a fat binary. A local build has just opnsense-widgetsd.
+    private static var executable: URL? {
+        #if arch(arm64)
+        let arch = "arm64"
+        #else
+        let arch = "x86_64"
+        #endif
+        return Bundle.main.url(forAuxiliaryExecutable: "opnsense-widgetsd-\(arch)")
+            ?? Bundle.main.url(forAuxiliaryExecutable: "opnsense-widgetsd")
+    }
+
+    /// In the App Sandbox (the App Store build).
+    private static let isSandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
+
     private func spawn() {
-        guard let executable = Bundle.main.url(forAuxiliaryExecutable: "opnsense-widgetsd") else {
+        guard let executable = Self.executable else {
             NSLog("opnsense-widgetsd is missing from the app bundle")
             return
         }
@@ -65,6 +80,9 @@ final class DaemonController {
         var environment = ProcessInfo.processInfo.environment
         environment["OPNSENSE_WIDGETS_PORT"] = String(port)
         environment["OPNSENSE_WIDGETS_PARENT_PID"] = String(getpid())
+        if Self.isSandboxed, let bundleId = Bundle.main.bundleIdentifier {
+            environment["OPNSENSE_WIDGETS_KEYCHAIN_SERVICE"] = bundleId
+        }
         process.environment = environment
 
         if let log = openLog() {

@@ -10,6 +10,15 @@ final class WidgetWebView: NSView, WKNavigationDelegate, WKUIDelegate {
     /// Items for the right-click menu, in place of WebKit's own (Reload, Inspect, ...).
     var menuItems: () -> [NSMenuItem] = { [] }
 
+    /// Show made-up data instead of the router's, to try the widgets without one.
+    static var demo: Bool {
+        get { UserDefaults.standard.bool(forKey: "demo") }
+        set { UserDefaults.standard.set(newValue, forKey: "demo") }
+    }
+
+    /// On screen: between load() and unload().
+    var isActive: Bool { active }
+
     private let instanceId: String
     private let port: Int
     private let webView: MenuWebView
@@ -65,6 +74,12 @@ final class WidgetWebView: NSView, WKNavigationDelegate, WKUIDelegate {
         components.scheme = "http"
         components.host = "127.0.0.1"
         components.port = port
+        if Self.demo {
+            // Without def and id the page has no daemon connection and runs on its demo data.
+            components.path = kind.pagePath
+            components.queryItems = [URLQueryItem(name: "host", value: "mac")]
+            return components.url!
+        }
         components.path = "/widget"
         components.queryItems = [
             URLQueryItem(name: "def", value: kind.definitionId),
@@ -138,11 +153,16 @@ final class WidgetWebView: NSView, WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        showUnreachable()
+        failed(error)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        showUnreachable()
+        failed(error)
+    }
+
+    /// A navigation replaced by another one (a view switch, a reload) is not a failure.
+    private func failed(_ error: Error) {
+        if (error as NSError).code != NSURLErrorCancelled { showUnreachable() }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

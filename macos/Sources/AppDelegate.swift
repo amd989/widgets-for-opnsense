@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var desktopWindows: [WidgetKind: DesktopWidgetWindow] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = Self.makeMainMenu()
         daemon.start()
 
         popoverController = PopoverController(port: daemon.port) { [weak self] kind in
@@ -35,6 +36,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         for kind in WidgetKind.allCases where UserDefaults.standard.bool(forKey: shownKey(kind)) {
             setOnDesktop(kind, true)
         }
+
+        // Nothing else shows that the app started, so the first time open the popover.
+        if !UserDefaults.standard.bool(forKey: "launchedBefore") {
+            UserDefaults.standard.set(true, forKey: "launchedBefore")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showPopover() }
+        }
+    }
+
+    /// Opening the app again (Finder, Spotlight) shows the popover.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPopover()
+        return false
+    }
+
+    /// Never on screen (the app has no Dock icon), but without an Edit menu the editing shortcuts,
+    /// such as pasting an API key, don't reach the pages.
+    private static func makeMainMenu() -> NSMenu {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+        let app = NSMenu()
+        app.addItem(withTitle: "Quit Widgets for OPNsense", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let main = NSMenu()
+        for submenu in [app, edit] {
+            let item = NSMenuItem()
+            item.submenu = submenu
+            main.addItem(item)
+        }
+        return main
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -100,6 +137,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menu.addItem(desktop)
 
         menu.addItem(ClosureMenuItem(title: "OPNsense Connection…") { [weak self] in self?.openSettings() })
+        let demo = ClosureMenuItem(title: "Show Demo Data") { [weak self] in self?.setDemo(!WidgetWebView.demo) }
+        demo.state = WidgetWebView.demo ? .on : .off
+        menu.addItem(demo)
         menu.addItem(.separator())
 
         let login = ClosureMenuItem(title: "Open at Login") { [weak self] in self?.toggleOpenAtLogin() }
@@ -108,6 +148,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menu.addItem(ClosureMenuItem(title: "Show Service Log") { [weak self] in
             guard let self else { return }
             NSWorkspace.shared.open(self.daemon.logURL)
+        })
+        menu.addItem(ClosureMenuItem(title: "About Widgets for OPNsense") {
+            NSApp.activate(ignoringOtherApps: true)
+            NSApp.orderFrontStandardAboutPanel(nil)
         })
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(title: "Quit Widgets for OPNsense", keyEquivalent: "q") {
@@ -134,7 +178,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ]
     }
 
+    private func setDemo(_ on: Bool) {
+        WidgetWebView.demo = on
+        desktopWindows.values.forEach { $0.reloadIfShown() }
+        if popover.isShown { popoverController.currentPage.reload() } else if on { showPopover() }
+    }
+
     private func openSettings() {
+        if WidgetWebView.demo { setDemo(false) }
         showPopover()
         popoverController.currentPage.openSettings()
     }
@@ -144,9 +195,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func setOnDesktop(_ kind: WidgetKind, _ show: Bool) {
         UserDefaults.standard.set(show, forKey: shownKey(kind))
         if show {
-            let window = desktopWindows[kind] ?? DesktopWidgetWindow(kind: kind, port: daemon.port) { [weak self] in
-                self?.setOnDesktop(kind, false)
-            }
+            let window = desktopWindows[kind] ?? DesktopWidgetWindow(
+                kind: kind, port: daemon.port,
+                onOpenSettings: { [weak self] in self?.openSettings() },
+                onClose: { [weak self] in self?.setOnDesktop(kind, false) })
             desktopWindows[kind] = window
             window.showWidget()
         } else {

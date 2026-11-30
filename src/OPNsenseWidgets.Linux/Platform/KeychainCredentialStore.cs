@@ -13,7 +13,10 @@ namespace OPNsenseWidgets.Linux.Platform;
 public sealed class KeychainCredentialStore : KeyringCredentialStore
 {
     private const string Tool = "/usr/bin/security";
-    private const string Service = "opnsense-widgets";
+    // The sandboxed App Store build passes its own, apart from a build from source on the same Mac.
+    private static readonly string Service =
+        Environment.GetEnvironmentVariable("OPNSENSE_WIDGETS_KEYCHAIN_SERVICE") is { Length: > 0 } name
+            ? name : "opnsense-widgets";
     private const string Account = "api";
     private const int NotFound = 44; // errSecItemNotFound, as security's exit code
 

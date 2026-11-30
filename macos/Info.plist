@@ -23,12 +23,24 @@
 	<string>0.0.0</string>
 	<key>CFBundleVersion</key>
 	<string>0</string>
+	<key>CFBundleSupportedPlatforms</key>
+	<array>
+		<string>MacOSX</string>
+	</array>
+	<!-- HTTPS through the system's TLS only. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 Alejandro Mora. Not affiliated with or endorsed by Deciso B.V. or the OPNsense project. OPNsense is a registered trademark of Deciso B.V.</string>
+	<!-- macOS 15 and later ask before the app reaches devices on the local network. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Widgets for OPNsense connects to your OPNsense firewall to show its DHCP leases, traffic and firewall rules.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<!-- The pages come from the bundled daemon on http://127.0.0.1. -->

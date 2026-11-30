@@ -12,6 +12,15 @@ enum WidgetKind: String, CaseIterable {
         }
     }
 
+    /// The page's path on the daemon, for demo data (normally /widget redirects to it).
+    var pagePath: String {
+        switch self {
+        case .dhcp: "/DhcpLeases/Web/index.html"
+        case .traffic: "/Traffic/Web/index.html"
+        case .firewall: "/Firewall/Web/index.html"
+        }
+    }
+
     var title: String {
         switch self {
         case .dhcp: "DHCP Leases"

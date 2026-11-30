@@ -101,6 +101,8 @@ html.host-mac { --title-bar: 12px; }
 /* Preview outside the board only (the widget page itself is transparent). */
 html.preview { background: #272727; }
 @media (prefers-color-scheme: light) { html.preview { background: #f3f3f3; } }
+/* Demo data in the macOS app: the window behind the page is the background. */
+html.preview.host-mac { background: transparent; }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { height: 100%; }
