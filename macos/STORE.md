@@ -1,6 +1,6 @@
 # Publishing to the Mac App Store
 
-Same process as Readout: `macos/publish.sh` builds the signed `.pkg`; the release workflow does it on a `v*` tag and uploads it once approved. Listing text: [design/app-store-listing.md](../design/app-store-listing.md).
+Same process as Readout: `macos/publish.sh` builds the signed `.pkg`; the release workflow does it on a `v*` tag and uploads it once approved. The listing text is kept outside the repository.
 
 ## One-time setup
 
@@ -26,7 +26,7 @@ Missing secrets skip the Mac package with a warning; the rest of the release sti
 1. `macos/publish.sh --sandbox-test`, run the app it prints, and try a connection, Import key and a desktop widget.
 2. Push the tag and approve the `app-store` job, or run `macos/publish.sh` and upload the `.pkg` with Transporter.
 3. Install from TestFlight and check it against the real firewall.
-4. In App Store Connect: pick the build, paste the listing and review notes, add the screenshots, submit.
+4. In App Store Connect: pick the build, check the listing and review notes, add the screenshots, submit.
 
 The version comes from the tag; the build number is the date and time, as every upload needs a higher one.
 

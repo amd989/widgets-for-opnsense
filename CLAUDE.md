@@ -87,7 +87,7 @@ macos/                          # Menu bar app "Widgets for OPNsense.app" (md.al
   Info.plist, AppIcon.icns, PrivacyInfo.xcprivacy
   App.entitlements, Daemon.entitlements  # App Sandbox, App Store build only
   common.sh, build.sh, publish.sh        # Shared steps; local ad hoc build; Mac App Store .pkg
-  STORE.md                      # App Store setup and release checklist (listing: design/app-store-listing.md)
+  STORE.md                      # App Store setup and release checklist
 Directory.Build.props           # Excludes ._* (macOS metadata files on exFAT) from every build
 .github/workflows/release.yml   # v* tag: build packages, GitHub Release, dispatch to amd989/packages; Mac App Store .pkg and upload
 ```
