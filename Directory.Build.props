@@ -1,0 +1,6 @@
+<Project>
+  <!-- macOS keeps file metadata as ._<name> files on exFAT and FAT volumes; never build them. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/._*</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -17,9 +17,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Widgets\**\Templates\*.json" />
-    <EmbeddedResource Include="Templates\*.json" />
-    <EmbeddedResource Include="Widgets\**\Web\*" />
+    <EmbeddedResource Include="Widgets\**\Templates\*.json" Exclude="**\._*" />
+    <EmbeddedResource Include="Templates\*.json" Exclude="**\._*" />
+    <EmbeddedResource Include="Widgets\**\Web\*" Exclude="**\._*" />
   </ItemGroup>
 
 </Project>
