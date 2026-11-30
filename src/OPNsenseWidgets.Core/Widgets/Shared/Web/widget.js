@@ -10,9 +10,10 @@
 //
 // Hosts:
 //   Windows Widget Board: messages go through the WebView2 bridge (window.chrome.webview).
-//   Linux daemon (KDE Plasma): the page is served from http://127.0.0.1:<port> with ?def=&id= and
-//     talks over a WebSocket to /ws. Optional ?host=kde (no board title bar, size from the viewport)
-//     and ?theme=dark|light (the desktop theme, which the embedded browser may not report).
+//   Linux and macOS daemon (KDE Plasma, macOS menu bar app): the page is served from
+//     http://127.0.0.1:<port> with ?def=&id= and talks over a WebSocket to /ws. Optional
+//     ?host=kde|mac (no board title bar, size from the viewport) and ?theme=dark|light (the desktop
+//     theme, which the embedded browser may not report).
 //
 // Opened in a normal browser (no bridge) a page runs on demo data instead;
 // add ?size=small|medium|large, otherwise the size is guessed from the window.
@@ -24,7 +25,7 @@
   const preview = !bridge;
   const previewSize = preview ? params.get("size") : null;
   // Desktop widgets resize freely, so the layout follows the viewport instead of a board size.
-  const viewportSized = params.get("host") === "kde";
+  const viewportSized = params.get("host") === "kde" || params.get("host") === "mac";
 
   if (params.get("host")) document.documentElement.classList.add("host-" + params.get("host"));
   applyTheme(params.get("theme"));

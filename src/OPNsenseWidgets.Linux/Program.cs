@@ -11,6 +11,7 @@ using OPNsenseWidgets.Widgets.Firewall;
 using OPNsenseWidgets.Widgets.Traffic;
 
 // opnsense-widgetsd: serves the widget pages on 127.0.0.1 and feeds them over WebSockets.
+// Runs on Linux (systemd user service, for Plasma and GNOME) and macOS (started by the menu bar app).
 //   GET /widget?def=<DefinitionId>&id=<instance>   redirects to the page for the widget's current view
 //   GET /<Name>/Web/<file>, /Shared/Web/<file>     page files (same paths as on Windows)
 //   WS  /ws?def=<DefinitionId>&id=<instance>&path=<page path>
@@ -30,8 +31,16 @@ builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 
 var services = builder.Services;
 services.AddSingleton<ISettingsManager, SettingsManager>();
-services.AddSingleton<ICredentialStore, SecretServiceCredentialStore>();
-services.AddSingleton<IPlatformPaths, LinuxPaths>();
+if (OperatingSystem.IsMacOS())
+{
+    services.AddSingleton<ICredentialStore, KeychainCredentialStore>();
+    services.AddSingleton<IPlatformPaths, MacPaths>();
+}
+else
+{
+    services.AddSingleton<ICredentialStore, SecretServiceCredentialStore>();
+    services.AddSingleton<IPlatformPaths, LinuxPaths>();
+}
 services.AddSingleton<IOPNsenseApiClientFactory, OPNsenseApiClientFactory>();
 services.AddSingleton<FirstSeenStore>();
 services.AddSingleton<IWidgetDefinition, DhcpLeasesWidget>();
@@ -97,8 +106,12 @@ app.Map("/ws", async (HttpContext context, string? def, string? id, string? path
         return;
     }
 
+    // Also end on shutdown: an open socket otherwise holds the daemon for Kestrel's 30 s shutdown
+    // timeout. The pages reconnect to the next daemon by themselves.
+    using var stop = CancellationTokenSource.CreateLinkedTokenSource(
+        context.RequestAborted, app.Lifetime.ApplicationStopping);
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
-    await pages.RunAsync(socket, info, path ?? "", context.RequestAborted);
+    await pages.RunAsync(socket, info, path ?? "", stop.Token);
 });
 
 app.MapGet("/{**path}", (string? path) =>
@@ -112,4 +125,30 @@ var refresh = app.Services.GetRequiredService<RefreshService>();
 app.Lifetime.ApplicationStarted.Register(refresh.Start);
 app.Lifetime.ApplicationStopping.Register(refresh.Stop);
 
+// The macOS menu bar app starts the daemon as its child and passes its pid: stop once the app is
+// gone, also after a crash, so a stale daemon never holds the port.
+if (int.TryParse(Environment.GetEnvironmentVariable("OPNSENSE_WIDGETS_PARENT_PID"), out var parentPid))
+    app.Lifetime.ApplicationStarted.Register(() => _ = StopWithParentAsync(parentPid, app.Lifetime));
+
 app.Run();
+
+static async Task StopWithParentAsync(int pid, IHostApplicationLifetime lifetime)
+{
+    while (!lifetime.ApplicationStopping.IsCancellationRequested)
+    {
+        try
+        {
+            using var parent = System.Diagnostics.Process.GetProcessById(pid);
+            if (parent.HasExited)
+                break;
+        }
+        catch (ArgumentException)
+        {
+            break; // no such process
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(2));
+    }
+
+    lifetime.StopApplication();
+}

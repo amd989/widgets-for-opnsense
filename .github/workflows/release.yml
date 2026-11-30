@@ -67,6 +67,135 @@ jobs:
             output/*.deb
             output/*.rpm
 
+  # The Mac App Store package, when the Apple signing secrets are set (macos/STORE.md).
+  mac:
+    runs-on: macos-26
+    outputs:
+      built: ${{ steps.secrets.outputs.ok }}
+    steps:
+      - name: Check the secrets
+        id: secrets
+        env:
+          APPLE_CERTIFICATES_P12: ${{ secrets.APPLE_CERTIFICATES_P12 }}
+          APPLE_CERTIFICATES_PASSWORD: ${{ secrets.APPLE_CERTIFICATES_PASSWORD }}
+          MAC_PROVISIONING_PROFILE: ${{ secrets.MAC_PROVISIONING_PROFILE }}
+        run: |
+          missing=()
+          for name in APPLE_CERTIFICATES_P12 APPLE_CERTIFICATES_PASSWORD MAC_PROVISIONING_PROFILE; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning title=Mac App Store skipped::Not set: ${missing[*]}"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.secrets.outputs.ok == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Xcode
+        if: steps.secrets.outputs.ok == 'true'
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Set up .NET
+        if: steps.secrets.outputs.ok == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # A throwaway keychain with the Apple Distribution and Mac Installer Distribution certificates.
+      - name: Import the signing certificates
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          CERTIFICATES: ${{ secrets.APPLE_CERTIFICATES_P12 }}
+          CERTIFICATES_PASSWORD: ${{ secrets.APPLE_CERTIFICATES_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -base64 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$CERTIFICATES" | base64 --decode > "$RUNNER_TEMP/certificates.p12"
+          security import "$RUNNER_TEMP/certificates.p12" -k "$keychain" -P "$CERTIFICATES_PASSWORD" -f pkcs12 -A
+          rm "$RUNNER_TEMP/certificates.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+
+      # publish.sh picks the profile by name, so pass it the name inside the file.
+      - name: Install the provisioning profile
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          PROFILE_BASE64: ${{ secrets.MAC_PROVISIONING_PROFILE }}
+        run: |
+          dir="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$dir"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$dir/mac.provisionprofile"
+          security cms -D -i "$dir/mac.provisionprofile" > "$RUNNER_TEMP/profile.plist"
+          echo "PROFILE=$(plutil -extract Name raw -o - "$RUNNER_TEMP/profile.plist")" >> "$GITHUB_ENV"
+
+      - name: Build the package
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          DISPLAY_VERSION="${version%%-*}" macos/publish.sh
+
+      - name: Upload the package
+        if: steps.secrets.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-app-store
+          path: macos/dist/*.pkg
+
+  # Waits for approval in the app-store environment. The upload lands in App Store Connect and
+  # TestFlight; submitting it for review stays manual.
+  app-store:
+    needs: [mac]
+    if: needs.mac.outputs.built == 'true'
+    runs-on: macos-26
+    environment: app-store
+    steps:
+      - name: Check the secrets
+        id: secrets
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          missing=()
+          for name in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning title=App Store upload skipped::Not set: ${missing[*]}"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the package
+        if: steps.secrets.outputs.ok == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: mac-app-store
+          path: packages
+
+      - name: Upload to App Store Connect
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$KEY" > ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          for f in packages/*.pkg; do
+            xcrun altool --upload-app --type macos --file "$f" --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+          done
+
   release:
     needs: [build]
     runs-on: ubuntu-latest
@@ -74,6 +203,7 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: packages-*
           path: packages
           merge-multiple: true
 
