@@ -27,7 +27,7 @@ final class PopoverController: NSViewController {
     required init?(coder: NSCoder) { fatalError() }
 
     override func loadView() {
-        let root = NSView(frame: NSRect(origin: .zero, size: NSSize(
+        let root = SurfaceView(frame: NSRect(origin: .zero, size: NSSize(
             width: Self.pageSize.width, height: Self.pageSize.height + 40)))
 
         tabs.segmentCount = WidgetKind.allCases.count
@@ -47,12 +47,12 @@ final class PopoverController: NSViewController {
             root.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            tabs.topAnchor.constraint(equalTo: root.topAnchor, constant: 10),
+            tabs.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 10),
             tabs.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             container.topAnchor.constraint(equalTo: tabs.bottomAnchor, constant: 2),
-            container.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            container.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            container.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            container.leadingAnchor.constraint(equalTo: root.safeAreaLayoutGuide.leadingAnchor),
+            container.trailingAnchor.constraint(equalTo: root.safeAreaLayoutGuide.trailingAnchor),
+            container.bottomAnchor.constraint(equalTo: root.safeAreaLayoutGuide.bottomAnchor),
             container.widthAnchor.constraint(equalToConstant: Self.pageSize.width),
             container.heightAnchor.constraint(equalToConstant: Self.pageSize.height)
         ])

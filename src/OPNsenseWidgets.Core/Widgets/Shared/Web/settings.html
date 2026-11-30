@@ -104,6 +104,9 @@
     const $ = id => document.getElementById(id);
     const inputs = ["hostUrl", "apiKey", "apiSecret", "refreshInterval"].map($);
     let pending = null; // button waiting for a provider answer
+    const edited = new Set(); // fields changed here and not saved yet
+    for (const id of ["hostUrl", "apiKey", "apiSecret", "allowSelfSigned", "refreshInterval"])
+      $(id).addEventListener("input", () => edited.add(id));
 
     function formData() {
       return {
@@ -129,15 +132,24 @@
 
     function render(p, size, fresh) {
       if (!fresh) return;
+      const asked = pending;
       idle();
-      // Keep what the user is typing; everything else shows the saved values.
-      const focused = document.activeElement;
-      if (focused !== $("hostUrl")) $("hostUrl").value = p.hostUrl || "";
-      if (focused !== $("apiKey")) $("apiKey").value = p.apiKey || "";
-      if (focused !== $("apiSecret")) $("apiSecret").value = "";
+      // Imported: the new key and secret replace what was typed. The rest of the form isn't saved by it.
+      if (asked === $("import") && p.testOk === true) {
+        edited.delete("apiKey");
+        edited.delete("apiSecret");
+      }
+      // Saved along with the key shown here, so the secret field can go back to "Saved".
+      if ((asked === $("save") || asked === $("test")) && p.hasSecret && $("apiKey").value.trim() === p.apiKey)
+        edited.delete("apiSecret");
+
+      // Keep unsaved changes; everything else shows the saved values.
+      if (!edited.has("hostUrl")) $("hostUrl").value = p.hostUrl || "";
+      if (!edited.has("apiKey")) $("apiKey").value = p.apiKey || "";
+      if (!edited.has("apiSecret")) $("apiSecret").value = "";
       $("apiSecret").placeholder = p.hasSecret ? "Saved (leave empty to keep)" : "API secret";
-      $("allowSelfSigned").checked = p.allowSelfSigned !== false;
-      if (focused !== $("refreshInterval")) $("refreshInterval").value = p.refreshInterval || 30;
+      if (!edited.has("allowSelfSigned")) $("allowSelfSigned").checked = p.allowSelfSigned !== false;
+      if (!edited.has("refreshInterval")) $("refreshInterval").value = p.refreshInterval || 30;
 
       // In the board's Customize dialog only its own close button can end it, so Cancel would just
       // swap the dialog to the widget view. Hide it there.

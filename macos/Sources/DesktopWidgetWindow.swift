@@ -30,11 +30,7 @@ final class DesktopWidgetWindow: NSWindow {
         level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
 
-        let background = NSVisualEffectView()
-        background.material = .popover
-        background.blendingMode = .behindWindow
-        background.state = .active
-        background.wantsLayer = true
+        let background = SurfaceView()
         background.layer?.cornerRadius = 16
         background.layer?.masksToBounds = true
         contentView = background

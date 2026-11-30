@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.contentViewController = popoverController
         popover.behavior = .transient
         popover.animates = true
+        // Lets the solid background reach under the arrow too.
+        if #available(macOS 14.0, *) { popover.hasFullSizeContent = true }
         popover.delegate = self
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)

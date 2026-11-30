@@ -82,7 +82,7 @@ linux/
   plasmoids.sh                  # Stamps the three plasmoids from plasmoid/ (the widget list)
   install.sh, uninstall.sh      # Per-user install from source (~/.local)
 macos/                          # Menu bar app "Widgets for OPNsense.app" (md.alejandro.opnsense-widgets)
-  Sources/                      # AppDelegate (status item, menus), PopoverController (tabs), DesktopWidgetWindow,
+  Sources/                      # AppDelegate (status item, menus), PopoverController (tabs), DesktopWidgetWindow, SurfaceView,
                                 #   WidgetWebView (WKWebView per page), DaemonController (child daemon), WidgetKind
   Info.plist, AppIcon.icns, PrivacyInfo.xcprivacy
   App.entitlements, Daemon.entitlements  # App Sandbox, App Store build only
@@ -134,7 +134,7 @@ macOS 13+: `macos/build.sh [--install]` publishes the daemon for this Mac's arch
 - **Same pages, same daemon**: `opnsense-widgetsd` is bundled in `Contents/MacOS` and started by the app as a child with `OPNSENSE_WIDGETS_PARENT_PID`; the daemon stops itself when that pid is gone, so a crashed app leaves no daemon on the port. If something already answers `/health`, the app uses it and checks again every 10 s. No launchd agent; Open at Login is `SMAppService.mainApp`.
 - **Menu bar popover**: a tab per widget, 320x470 pages, `id=mac-menu-<kind>`. Only the visible tab is loaded, and only while the popover is open; closing it loads about:blank, which closes the socket and stops polling. Left click opens it, right click (or control-click) shows the menu.
 - **Desktop widgets** (Show on Desktop): borderless windows one level above the desktop icons on all Spaces, `id=mac-desktop-<kind>`, small/medium/large sizes from the board, dragged by the 12 px strip at the top (frame autosaved). They stay connected while shown.
-- **Page query**: `host=mac` (12 px top padding, size from the viewport, like `host=kde`); no `theme`, WKWebView reports the system appearance itself. Transparent web view (`drawsBackground` off) over the popover or a `.popover` visual effect view.
+- **Page query**: `host=mac` (12 px top padding, size from the viewport, like `host=kde`); no `theme`, WKWebView reports the system appearance itself. Transparent web view (`drawsBackground` off) over `SurfaceView`, a solid background: the system materials are too clear on macOS 26+ to read small text. `hasFullSizeContent` carries it under the popover's arrow, so lay out against the safe area.
 - **Credentials**: a generic password (service `opnsense-widgets`, account `api`) in the login keychain through `/usr/bin/security`, so the item's access list names Apple's binary and a rebuilt daemon reads it without a prompt. The value goes in on stdin (`security -i`) as base64 JSON, never on the command line.
 - **Demo data** (right-click menu, `demo` default): loads the page path without `def`/`id`, so `widget.js` runs its demo. For App Review and for trying the app without a firewall.
 - **Main menu is invisible but needed**: without its Edit menu ⌘V and friends don't reach the settings fields.
@@ -167,6 +167,8 @@ macOS 13+: `macos/build.sh [--install]` publishes the daemon for this Mac's arch
 - **Customize opens a board dialog** (widget resized to large) that the provider cannot close. Save reports the result in place; the dialog closing shows up as `Deactivate`, which ends customization. The status page's Settings button edits in place instead.
 - **Web widgets are EEA-only per Microsoft** (works on the dev machine in the US); keep fallback cards working.
 - **Picker screenshots**: `ProviderAssets/<Name>_Screenshot[_Dark].scale-{100,200}.png` at 300x304, rendered by `design/capture-gallery.ps1` (serve repo root on port 8766 first). Headless Edge clamps narrow windows, so the script renders larger and crops.
+
+- **The settings page keeps unsaved fields**: every answer carries only the saved values, so `settings.html` tracks edited fields and never overwrites them (Import key saves only the key and secret).
 
 ## OPNsense Data Notes
 
