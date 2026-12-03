@@ -2,7 +2,7 @@
 
   <!-- OS-neutral widget logic shared by the Windows provider and the Linux daemon. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <!-- Keeps embedded resource names as OPNsenseWidgets.Widgets.<Name>.Web.<file> (see WebAssets). -->
@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <PackageReference Include="SkiaSharp" Version="3.119.2" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.*" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.*" />
   </ItemGroup>
 
   <ItemGroup>
